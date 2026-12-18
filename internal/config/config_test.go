@@ -253,3 +253,24 @@ func TestNameRequiredWhenCollectorEnabled(t *testing.T) {
 		t.Fatal("expected an error when satisfactory.url is set but satisfactory.name is empty")
 	}
 }
+
+func TestPalworldPauseURLEnvFallback(t *testing.T) {
+	env := map[string]string{
+		"PALWORLD_URL": "http://pal.invalid:8212", "PALWORLD_PASSWORD": "pw", "PALWORLD_NAME": "Palworld",
+		"PALWORLD_PAUSE_URL": "http://pal.invalid:8213/paused",
+	}
+	cfg, err := Parse(nil, func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if cfg.PalworldPauseURL != "http://pal.invalid:8213/paused" {
+		t.Errorf("PalworldPauseURL = %q", cfg.PalworldPauseURL)
+	}
+	cfg, err = Parse([]string{"--palworld.pause-url=http://flag.invalid/paused"}, func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if cfg.PalworldPauseURL != "http://flag.invalid/paused" {
+		t.Errorf("flag should beat env, got %q", cfg.PalworldPauseURL)
+	}
+}

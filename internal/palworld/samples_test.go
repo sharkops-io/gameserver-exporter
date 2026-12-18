@@ -52,3 +52,40 @@ func TestSamplesDownEmitsOnlyUp(t *testing.T) {
 		t.Error("no label may differ between the up and down states")
 	}
 }
+
+func TestSamplesPaused(t *testing.T) {
+	got := samplesFrom(&Status{PauseKnown: true, Paused: true}, "Palworld")
+	byName := map[string]float64{}
+	for _, s := range got {
+		byName[s.Name] = s.Value
+		if _, has := s.Labels["version"]; has {
+			t.Errorf("%s: no label may differ between states", s.Name)
+		}
+	}
+	want := map[string]float64{"gameserver_up": 1, "gameserver_players_online": 0, "gameserver_paused": 1}
+	if len(byName) != len(want) {
+		t.Errorf("paused server emitted %v, want exactly %v", byName, want)
+	}
+	for n, v := range want {
+		if got, ok := byName[n]; !ok || got != v {
+			t.Errorf("%s = %v (present %v), want %v", n, got, ok, v)
+		}
+	}
+}
+
+func TestPausedSeriesOnlyWithAPauseURL(t *testing.T) {
+	has := func(st *Status) bool {
+		for _, s := range samplesFrom(st, "Palworld") {
+			if s.Name == "gameserver_paused" {
+				return s.Value == 0
+			}
+		}
+		return false
+	}
+	if !has(&Status{PauseKnown: true, Version: "v1"}) {
+		t.Error("an awake server with a pause URL must report gameserver_paused 0")
+	}
+	if has(&Status{Version: "v1"}) {
+		t.Error("without a pause URL there is no gameserver_paused series")
+	}
+}

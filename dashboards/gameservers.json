@@ -841,7 +841,7 @@
       "id": 13,
       "type": "state-timeline",
       "title": "Paused (auto-pause)",
-      "description": "Satisfactory only -- it runs with AUTOPAUSE enabled and suspends its simulation when nobody is connected. While paused, gameserver_uptime_seconds stops advancing entirely, so the Server uptime panel flatlines. That is expected, not a stuck exporter. Palworld sets AUTO_PAUSE_ENABLED=false and its API exposes no pause field, so it never appears here.",
+      "description": "Satisfactory runs with AUTOPAUSE enabled and suspends its simulation when nobody is connected. While paused, gameserver_uptime_seconds stops advancing entirely, so the Server uptime panel flatlines. That is expected, not a stuck exporter. Palworld appears only when the exporter has --palworld.pause-url: its AUTO_PAUSE stops the whole process, so while it is Paused it reports no uptime, fps or frame time at all (gaps, not flat lines).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

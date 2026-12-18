@@ -45,6 +45,16 @@ func samplesFrom(st *Status, name string) []metric.Sample {
 			metric.Gauge("gameserver_up", "Whether the game server answered its status query (1) or not (0).", 0, l),
 		}
 	}
+	if st.Paused {
+		// Asleep (AUTO_PAUSE): the server is fine, nobody is on, and the
+		// process is stopped, so there is no uptime, fps or version to read.
+		// up stays 1 -- a sleeping server is not a down one.
+		return []metric.Sample{
+			metric.Gauge("gameserver_up", "Whether the game server answered its status query (1) or not (0).", 1, l),
+			metric.Gauge("gameserver_players_online", "Players currently connected to the game server.", 0, l),
+			metric.Gauge("gameserver_paused", pausedHelp, 1, l),
+		}
+	}
 	out := []metric.Sample{
 		metric.Gauge("gameserver_up", "Whether the game server answered its status query (1) or not (0).", 1, l),
 		metric.Gauge("gameserver_players_online", "Players currently connected to the game server.", float64(st.PlayersOnline), l),
@@ -55,9 +65,16 @@ func samplesFrom(st *Status, name string) []metric.Sample {
 		metric.Gauge("gameserver_frame_time_seconds", "Game server frame time in seconds.", st.FrameTimeMS/1000, l),
 		metric.Gauge("gameserver_latency_seconds", "Status-query round-trip time in seconds.", st.LatencySeconds, l),
 	}
+	if st.PauseKnown {
+		out = append(out, metric.Gauge("gameserver_paused", pausedHelp, 0, l))
+	}
 	if st.Version != "" {
 		out = append(out, metric.Gauge("gameserver_info", "Game server build info; always 1, read the labels.", 1,
 			map[string]string{"game": "palworld", "name": name, "version": st.Version}))
 	}
 	return out
 }
+
+// The same name and help text as the Satisfactory collector's, so the two
+// share one metric family.
+const pausedHelp = "Whether the game server has auto-paused its simulation (1) or not (0). While paused, gameserver_uptime_seconds and gameserver_fps stop advancing."

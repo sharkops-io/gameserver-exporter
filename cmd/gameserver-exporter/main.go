@@ -67,14 +67,16 @@ func buildRegistry(cfg *config.Config) (*prometheus.Registry, error) {
 	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 
 	if cfg.PalworldEnabled {
-		client, err := palworld.New(palworld.Config{URL: cfg.PalworldURL, Password: cfg.PalworldPassword, Timeout: cfg.HTTPTimeout})
+		client, err := palworld.New(palworld.Config{
+			URL: cfg.PalworldURL, Password: cfg.PalworldPassword, Timeout: cfg.HTTPTimeout, PauseURL: cfg.PalworldPauseURL,
+		})
 		if err != nil {
 			return nil, fmt.Errorf("palworld client: %w", err)
 		}
 		reg.MustRegister(collector.NewWithLabels(
 			&palworld.Source{Client: client, Name: cfg.PalworldName},
 			cfg.Timeout, prometheus.Labels{"collector": "palworld"}))
-		slog.Info("palworld collector enabled", "url", cfg.PalworldURL, "name", cfg.PalworldName)
+		slog.Info("palworld collector enabled", "url", cfg.PalworldURL, "name", cfg.PalworldName, "pause_url", cfg.PalworldPauseURL)
 	}
 
 	if cfg.SatisfactoryEnabled {

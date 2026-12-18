@@ -54,6 +54,7 @@ hostnames, passwords, or tokens to this (public) repository.
 | `--palworld.url` | `PALWORLD_URL` | — | Palworld REST API base URL, e.g. `http://<host>:8212`. |
 | `--palworld.password` | `PALWORLD_PASSWORD` | — | Palworld admin password. The username is always `admin` — the API has no separate username field. |
 | `--palworld.name` | `PALWORLD_NAME` | — | Value of the `name` label for this Palworld server. |
+| `--palworld.pause-url` | `PALWORLD_PAUSE_URL` | — | Optional. A URL that answers `{"paused": true\|false}` without auth, for a server running with `AUTO_PAUSE_ENABLED`. See *Palworld's auto-pause* below. |
 | `--satisfactory.url` | `SATISFACTORY_URL` | — | Satisfactory HTTPS API base URL, e.g. `https://<host>:7777`. |
 | `--satisfactory.password` | `SATISFACTORY_PASSWORD` | — | Satisfactory **Client** password. See below — this is not the Admin password. |
 | `--satisfactory.name` | `SATISFACTORY_NAME` | — | Value of the `name` label for this Satisfactory server. |
@@ -161,7 +162,7 @@ self-monitoring series below.
 | `gameserver_fps` | gauge | `game`, `name` | Game server simulation frames/ticks per second. |
 | `gameserver_frame_time_seconds` | gauge | `game`, `name` | Game server frame time in seconds. Palworld only. |
 | `gameserver_tech_tier` | gauge | `game`, `name` | Current technology tier unlocked on the server. Satisfactory only. |
-| `gameserver_paused` | gauge | `game`, `name` | Whether the server has auto-paused its simulation (1) or not (0). Satisfactory only — see below. |
+| `gameserver_paused` | gauge | `game`, `name` | Whether the server has auto-paused its simulation (1) or not (0). Satisfactory always; Palworld only with `--palworld.pause-url` — see below. |
 | `gameserver_latency_seconds` | gauge | `game`, `name` | Status-query round-trip time in seconds. |
 | `gameserver_info` | gauge | `game`, `name`, `version` | Game server build info; always 1, read the `version` label. Palworld only — the Satisfactory API reports no version. |
 | `gameserver_scrape_collector_success` | gauge | `collector` | Whether the last collection for this collector succeeded (1) or failed (0). |
@@ -171,6 +172,32 @@ An unreachable server is reported as `gameserver_up 0` and **nothing else**
 — no stale player count, no label that differs between the up and down
 state, and (critically) no metric-name-only field that would otherwise churn
 the series identity across a restart.
+
+### Palworld's auto-pause: ask first, never knock
+
+Palworld (thijsvanloef/palworld-server-docker with `AUTO_PAUSE_ENABLED=true`)
+pauses by sending the server process SIGSTOP. A stopped process answers
+nothing, and the image's own wake-up watcher treats a connection to the REST
+port as a knock: every scrape would wake the server it is measuring, so it
+never stays asleep.
+
+With `--palworld.pause-url`, each collection first asks that URL, which must
+be served by something other than the game process (for example a small
+sidecar reading the image's `/palworld/.paused` file). While it answers
+`{"paused": true}`, the collector makes **no REST call** and emits only:
+
+| Metric | Value while paused |
+|---|---|
+| `gameserver_up` | `1` — asleep is not down |
+| `gameserver_players_online` | `0` |
+| `gameserver_paused` | `1` |
+
+Uptime, fps, frame time, latency and `gameserver_info` are absent while
+paused (there is nothing to read). Awake, the collector reads the REST API as
+before and adds `gameserver_paused 0`. If the pause URL errors or gives no
+`paused` field, the collector falls back to the REST API, so a broken pause
+endpoint behaves like an exporter without one.
+
 
 ### Satisfactory's uptime stalls while paused — that's what `gameserver_paused` is for
 

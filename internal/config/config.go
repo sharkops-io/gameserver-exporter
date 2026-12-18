@@ -44,6 +44,7 @@ type Config struct {
 	PalworldURL      string
 	PalworldPassword string
 	PalworldName     string
+	PalworldPauseURL string
 
 	SatisfactoryEnabled  bool
 	SatisfactoryURL      string
@@ -131,6 +132,7 @@ func Parse(args []string, getenv func(string) string) (*Config, error) {
 	app.Flag("palworld.url", "Palworld REST API base URL.").StringVar(&cfg.PalworldURL)
 	app.Flag("palworld.password", "Palworld admin password (username is always \"admin\").").StringVar(&cfg.PalworldPassword)
 	app.Flag("palworld.name", "Value of the `name` label for this Palworld server.").StringVar(&cfg.PalworldName)
+	app.Flag("palworld.pause-url", "Optional URL answering {\"paused\": bool} for a server with AUTO_PAUSE; while it says paused, the REST API (which would wake the server) is not called.").StringVar(&cfg.PalworldPauseURL)
 
 	app.Flag("satisfactory.url", "Satisfactory HTTPS API base URL (port 7777, NOT 8888).").StringVar(&cfg.SatisfactoryURL)
 	app.Flag("satisfactory.password", "Satisfactory CLIENT password. Not the admin password.").StringVar(&cfg.SatisfactoryPassword)
@@ -157,13 +159,14 @@ func Parse(args []string, getenv func(string) string) (*Config, error) {
 	}
 
 	// Environment fallback: applied only where the flag was left at its
-	// compiled default, so an explicit flag always wins. For these six,
+	// compiled default, so an explicit flag always wins. For these seven,
 	// "not passed" and "" are the same thing, so testing the value is
 	// sufficient -- there is no separate IsSetByUser trap here because none
 	// of them has a non-empty default.
 	fallback(&cfg.PalworldURL, getenv("PALWORLD_URL"))
 	fallback(&cfg.PalworldPassword, getenv("PALWORLD_PASSWORD"))
 	fallback(&cfg.PalworldName, getenv("PALWORLD_NAME"))
+	fallback(&cfg.PalworldPauseURL, getenv("PALWORLD_PAUSE_URL"))
 	fallback(&cfg.SatisfactoryURL, getenv("SATISFACTORY_URL"))
 	fallback(&cfg.SatisfactoryPassword, getenv("SATISFACTORY_PASSWORD"))
 	fallback(&cfg.SatisfactoryName, getenv("SATISFACTORY_NAME"))
